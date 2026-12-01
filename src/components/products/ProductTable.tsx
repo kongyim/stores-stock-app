@@ -103,7 +103,7 @@ export default function ProductTable({
 
                         <Typography
                           variant="h6"
-                          component="h1"
+                          component="p"
                           sx={{ fontWeight: 600 }}
                         >
                           #{product.id}

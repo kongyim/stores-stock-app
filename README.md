@@ -12,7 +12,7 @@ A stock-management application for the Stores department, using Next.js, React, 
 - Confirm soft deletion, keeping the record available for reactivation.
 - Receive field validation, pending states and sanitized failure messages.
 
-The interface uses responsive layouts; stock tables scroll horizontally on narrow screens. Image links open separately rather than loading arbitrary external images into the application.
+The interface uses responsive layouts; stock tables scroll horizontally on narrow screens. The stock list displays lazy-loaded thumbnails from product image URLs, trying the next image if one fails and hiding the preview if none load. Product details also provide links that open the original images separately. External image requests are made by the browser without the Surelock API key.
 
 ## Simple architecture
 
@@ -135,6 +135,8 @@ This separate opt-in suite loads `.env.local` and checks creation, retrieval, pa
 **Cleanup is a soft delete: test records remain in the database.** Outages, process termination or delayed read visibility can prevent cleanup. Default unit-test commands do not run the integration suite. Existing process environment values override `.env.local`.
 
 ## Access control and remaining limitations
+
+**Assessment use only: run locally or behind authenticated access restrictions. Do not deploy this application as a publicly accessible stock-management service without adding access control.**
 
 Server Actions are network-accessible mutations even though there are no custom REST endpoints. The application currently has no staff authentication or authorization. Keep it on localhost or behind a trusted authenticated proxy/private network. Add authorization checks inside actions and protect reads before any public deployment; hiding the Login Key is not access control.
 
