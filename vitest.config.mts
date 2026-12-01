@@ -11,7 +11,10 @@ export default defineConfig({
     clearMocks: true,
     coverage: {
       provider: "v8",
-      include: ["src/services/ProductService.ts"],
+      include: [
+        "src/services/ProductService.ts",
+        "src/schemas/product.schema.ts",
+      ],
       reporter: ["text", "html", "lcov"],
     },
   },

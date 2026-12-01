@@ -157,13 +157,33 @@ vitest.integration.config.mts    Separate live-test configuration
 
 The `@/` import alias points to `src/` in both TypeScript and Vitest.
 
+## Product input validation
+
+`src/schemas/product.schema.ts` exports standalone Zod schemas. They import no server-only modules and can be used in future client forms or server boundaries. Use `.safeParse(input)` for structured errors or `.parse(input)` to throw a Zod error. Validation does not perform HTTP requests, parse query strings, or automatically run inside ProductService.
+
+| Schema                 | Rules                                                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `productIdSchema`      | Positive safe integer; no numeric-string coercion.                                                                                                                                                                                      |
+| `createProductSchema`  | Required trimmed, non-empty name and finite non-negative price. Optional non-negative integer quantity and array of HTTP/HTTPS image URLs.                                                                                              |
+| `updateProductSchema`  | Same editable fields, all optional, plus boolean `is_active`. At least one defined editable value is required; `0`, `false` and `[]` count. Unknown fields, including `id`, are rejected.                                               |
+| `productFiltersSchema` | Optional ID/name; numeric lower bounds or exactly two numeric bounds for price/quantity; ordered inclusive ranges; integer quantity bounds; `true`, `false`, `both` strings for `is_active`; validated date/datetime bounds and ranges. |
+
+Application-level assumptions beyond the wiki:
+
+- All object schemas reject unknown fields. Names, including name filters, are trimmed and cannot be blank. Empty filters `{}` are valid; an empty search term should be omitted rather than sent as `name: ""`.
+- Prices and quantities, including filter bounds, must be non-negative. Prices are not rounded or restricted to two decimal places. Integer validation uses JavaScript's safe integer range. No values are coerced and no optional-field defaults are added.
+- Image arrays may be empty to clear images. Only HTTP/HTTPS URLs are accepted; validation checks syntax and protocol, not resource existence or image content.
+- Date filters accept real calendar dates (`YYYY-MM-DD`) and timezone-qualified ISO datetimes (`Z` or an explicit offset), including fractional seconds. Ranges use two comma-separated values with no surrounding whitespace and may mix dates and datetimes. Date-only bounds mean UTC midnight for ordering; datetime ordering accounts for offsets and sub-millisecond precision. Inputs retain their original strings for API serialization.
+- Equal range endpoints are valid. Reversed numeric/date ranges, malformed tuples, null values and updates containing only `undefined` are rejected. Strict creation also rejects `is_active`, which the wiki documents only for updates.
+- Type-compatibility tests use `z.infer` and type-only service imports to check outputs against the existing service interfaces. Schemas validate inputs, not API response bodies. Query-string conversion remains a separate future concern.
+
 ## Tests and development commands
 
 | Command                 | Purpose                                                                      |
 | ----------------------- | ---------------------------------------------------------------------------- |
 | `npm test`              | Run all unit tests once. No credentials or HTTP requests needed.             |
 | `npm run test:watch`    | Watch unit tests.                                                            |
-| `npm run test:coverage` | Run unit tests and report ProductService coverage.                           |
+| `npm run test:coverage` | Run unit tests and report service/schema coverage.                           |
 | `npm run typecheck`     | Generate Next.js types and check application, tests and configuration types. |
 | `npm run lint`          | Run ESLint.                                                                  |
 | `npm run format`        | Format project files with Prettier.                                          |
@@ -177,7 +197,7 @@ ProductService tests mock the shared API client and cover typed product fixtures
 
 API-client tests mock global `fetch` and use real `Response` and `Headers` objects where appropriate. They cover URL normalization, missing configuration, headers, request options, cache protection, parsed JSON, unsuccessful HTTP responses, network-error identity and JSON-error causes. Tests reload the API module after changing environment variables and restore global/environment mocks between tests.
 
-Default coverage is scoped to ProductService. Reports are written to `coverage/`, including `coverage/index.html` and LCOV output. To inspect API-client coverage separately:
+Default coverage includes ProductService and the product input schemas. Reports are written to `coverage/`, including `coverage/index.html` and LCOV output. To inspect API-client coverage separately:
 
 ```bash
 npx vitest run tests/unit/api.test.ts --coverage --coverage.include=src/lib/api.ts
@@ -203,17 +223,17 @@ Create → Retrieve → Search → Update → Soft Delete → Verify Filters →
 
 It uses a UUID-named product, checks for an exact-name collision before creation, and only mutates IDs associated with that test product. It checks name matching in both cases, price changes, zero stock, active/inactive/both filters and reactivation. The real service and API client are retained; only Next.js's `server-only` marker is stubbed. Each real HTTP request has a 10-second timeout in the test setup.
 
-Cleanup runs in `finally`, including after assertion failures. It tries to recover the created ID if a POST response is lost and reports both lifecycle and cleanup failures. API outages, delayed read visibility or process termination can prevent cleanup; failure messages include the unique name for manual follow-up. **Cleanup is a soft delete, so test records remain in the database.** Live integration has not been run during the work documented here.
+Cleanup runs in `finally`, including after assertion failures. It tries to recover the created ID if a POST response is lost and reports both lifecycle and cleanup failures. API outages, delayed read visibility or process termination can prevent cleanup; failure messages include the unique name for manual follow-up. **Cleanup is a soft delete, so test records remain in the database.** The existing live integration test has passed successfully, as reported by the project owner. It was not rerun when adding input validation.
 
 ## Assumptions, trade-offs and remaining work
 
 - The wiki examples show non-null fields. Nullability and defaults for omitted creation fields are not explicitly documented; types follow the illustrated shapes without inventing defaults.
-- TypeScript types do not perform runtime validation. Integer IDs/quantities, date validity, range ordering and non-empty PATCH payloads remain API-validated. UI validation is still needed. The brief requires name and price, but the service does not yet enforce non-blank names or price bounds at runtime.
+- Input schemas provide runtime validation when explicitly called. ProductService itself does not automatically invoke them; integration with future forms or server boundaries is still needed.
 - Dates remain API timestamp strings. Currency, price rounding and display timezone are not specified by the brief or supplied wiki and remain presentation decisions.
 - Responses are typed as documented product arrays, but there is no runtime response-schema validation. Search and filter semantics are delegated to the API rather than emulated locally.
 - The client expects JSON for successful responses, consistent with the wiki examples. An empty or malformed successful response raises `Invalid JSON response`. It has no production timeout or automatic retry; the integration timeout applies only to tests.
 - The service supports single-product mutations. Batch operations, pagination and sorting are not implemented; pagination/sorting parameters are not described in the supplied wiki.
-- The integration test assumes reads immediately reflect writes. No live API behavior has been verified in this work.
+- The integration test assumes reads immediately reflect writes. Its prior successful run does not guarantee every invalid-input behavior; application validation choices are documented below.
 - Complete the list/search, detail/image, create/edit, quantity and soft-delete workflows, then validate desktop/mobile usability, accessibility and user-facing failure states before submission.
 
 ## Submission
