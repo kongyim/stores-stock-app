@@ -2,7 +2,7 @@
 
 A stock management web application for the Stores department, built with Next.js, React and TypeScript and designed to integrate with the [Surelock REST API](https://surelock.vercel.app/wiki).
 
-**Current status:** the typed API client, ProductService and unit tests are implemented. An opt-in live integration test is available. The home page is still the Next.js starter page; stock-management screens and their server-side actions or route handlers have not yet been implemented. This is not yet a completed end-user application.
+**Current status:** the typed API client, ProductService, Zod validation, App Router API handlers and existing unit tests are implemented. An opt-in live integration test is available. The home page is still the Next.js starter page; stock-management screens have not yet been implemented. Route-handler unit tests are the next step. This is not yet a completed end-user application.
 
 ## Project scope
 
@@ -38,20 +38,20 @@ flowchart TB
         UI["Stock management UI — planned<br>List, search, details, create and edit"]
   end
  subgraph Server["Next.js server"]
-        Boundary["Server-side actions or route handlers — planned"]
+        Boundary["App Router API handlers<br>/api/products and /api/products/[id]"]
         Service["ProductService<br>Product types, filters and operations"]
         Client["Shared API client<br>src/lib/api.ts — server-only"]
         Env["Server environment<br>API base URL and Login Key"]
   end
     UI -. User requests .-> Boundary
     Boundary -. "UI data / user-facing errors" .-> UI
-    Boundary -. Service calls .-> Service
+    Boundary -- Validated service calls --> Service
     Service -- Typed requests --> Client
     Env -- Configuration --> Client
     Client -- "HTTPS · Bearer token · no-store" --> API["Surelock REST API<br>/api/products"]
     API -- JSON responses / HTTP errors --> Client
     Client -- Parsed data / errors --> Service
-    Service -. Results .-> Boundary
+    Service -- Results --> Boundary
 ```
 
 `src/lib/api.ts` is server-only. It constructs URLs, adds the configured Bearer token, defaults Content-Type to `application/json`, preserves custom headers and forces `cache: "no-store"`. Callers cannot override the configured Authorization header or cache policy. It throws for unsuccessful HTTP responses, propagates network failures, and wraps JSON parsing failures as `Invalid JSON response` with the original error as `cause`.
@@ -78,7 +78,7 @@ SURELOCK_API_KEY=replace_with_your_login_key
 Use the Login Key supplied by Surelock. The client sends it as `Authorization: Bearer <login_key>`. The base URL includes `/api`; ProductService appends `/products`. Environment files are git-ignored. Do not commit credentials or prefix the key with `NEXT_PUBLIC_`.
 
 ```bash
-npm run dev
+npm run dev -- --hostname 127.0.0.1
 ```
 
 Open [http://localhost:3000](http://localhost:3000). At the current development stage this displays the starter page. Restart the server after changing environment variables: the API client captures them when its module is loaded.
@@ -87,7 +87,7 @@ To build and run in production mode:
 
 ```bash
 npm run build
-npm start
+npm start -- --hostname 127.0.0.1
 ```
 
 Configure the same server-side environment variables in the deployment environment. The layout uses `next/font/google`, so a build may require network access to download fonts.
@@ -141,11 +141,54 @@ Filters can be combined for API-side AND matching. Undefined values are omitted 
 
 For example, `getAll({ name: "screw", quantity: 12 })` requests products whose names contain “screw” and whose quantity is **at least 12**, not exactly 12.
 
+## Application API routes
+
+These are the Next.js application's endpoints, backed by ProductService. Success responses contain a raw product array for collection GET and a single product object for all other endpoints. Every response uses JSON and `Cache-Control: no-store`.
+
+| Endpoint                  | Request                                                           | Success                                                                          |
+| ------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /api/products`       | Optional documented query filters                                 | `200`, product array; omitted `is_active` preserves the upstream active default. |
+| `POST /api/products`      | JSON `{ "name": "M6 Screw", "price": 3.95, "quantity": 10 }`      | `201`, created product.                                                          |
+| `GET /api/products/42`    | Positive integer path ID                                          | `200`, product, including inactive products; `404` if absent.                    |
+| `PATCH /api/products/42`  | Partial JSON, e.g. `{ "quantity": 0 }` or `{ "is_active": true }` | `200`, updated product. `id` in the body is rejected.                            |
+| `DELETE /api/products/42` | Positive integer path ID; no body needed                          | `200`, soft-deleted product with `is_active=false`. No permanent deletion.       |
+
+Numeric URL parameters use plain decimal syntax, not hexadecimal, exponent notation, whitespace or empty strings. For example, `?price=3,5&quantity=0,20` is parsed into numeric tuples before schema validation. Numeric strings in JSON bodies are not coerced. Duplicate and unsupported query parameters are rejected. Date/name/status parameters remain strings; percent-encode `+` in timezone offsets as `%2B`. Outgoing Surelock query serialization remains entirely in ProductService.
+
+PATCH and DELETE check existence through `getById` before mutation, including inactive products. If a mutation returns an empty array, a follow-up read confirms absence before returning `404`; otherwise the empty result is an upstream shape failure. These checks are not atomic with the subsequent write. Mutations are never retried automatically.
+
+Errors use a consistent envelope:
+
+```json
+{
+  "error": {
+    "code": "INVALID_INPUT",
+    "message": "Invalid product input.",
+    "details": [
+      { "path": ["price"], "code": "too_small", "message": "Invalid value." }
+    ]
+  }
+}
+```
+
+Validation details are optional and do not include submitted values. Invalid input or malformed JSON returns `400`; confirmed missing products return `404`; identifiable malformed upstream response shapes return `502`. Unexpected errors return a generic `500`. Responses do not expose raw upstream error messages, credentials, configuration or stack traces. Documented response fields are validated and projected before returning them; extra upstream fields are discarded.
+
+**Error-classification limitation:** the existing API client throws plain errors for upstream HTTP failures, network failures and invalid JSON. Handlers do not infer status codes by parsing those messages, so these failures currently return sanitized `500` responses. Proposed separate follow-up: introduce a typed `UpstreamApiError` carrying a failure kind and optional HTTP status in the shared client, wrap transport/HTTP/JSON failures there, and map that type to `502` in routes. Configuration/internal failures should remain `500`. That client change is not part of this implementation.
+
+### Access control before deployment
+
+These routes do **not** implement authentication or authorization. Keeping the Surelock key server-side does not prevent visitors from calling mutation endpoints. Keep the app bound to localhost, or behind a trusted authenticated access proxy/private network, until application access controls are implemented. Do not expose it publicly in its current form.
+
+Before public deployment, add staff authentication, authorization for reads/writes, CSRF protection appropriate to the session mechanism, request-size limits and rate limiting. Client-supplied authorization headers are not forwarded upstream, query/body credentials are not accepted, and no endpoint supports arbitrary upstream URL forwarding. API destinations come only from server configuration.
+
 ## Project structure
 
 ```text
 src/app/                         Next.js layout, starter page and global styles
+src/app/api/products/            Collection and product-ID route handlers
 src/lib/api.ts                   Shared server-only HTTP client
+src/lib/product-query.ts         HTTP query parsing before schema validation
+src/lib/product-route.ts         JSON/error responses and upstream shape checks
 src/services/ProductService.ts   Product types, filters and operations
 tests/unit/api.test.ts           API-client tests with mocked fetch
 tests/unit/ProductService.test.ts Service tests with mocked API client
@@ -159,7 +202,7 @@ The `@/` import alias points to `src/` in both TypeScript and Vitest.
 
 ## Product input validation
 
-`src/schemas/product.schema.ts` exports standalone Zod schemas. They import no server-only modules and can be used in future client forms or server boundaries. Use `.safeParse(input)` for structured errors or `.parse(input)` to throw a Zod error. Validation does not perform HTTP requests, parse query strings, or automatically run inside ProductService.
+`src/schemas/product.schema.ts` exports standalone Zod schemas. They import no server-only modules and can be used in future client forms or server boundaries. Use `.safeParse(input)` for structured errors or `.parse(input)` to throw a Zod error. Validation does not perform HTTP requests or automatically run inside ProductService. Route handlers explicitly parse HTTP query syntax and invoke the schemas before calling the service.
 
 | Schema                 | Rules                                                                                                                                                                                                                                   |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -228,7 +271,7 @@ Cleanup runs in `finally`, including after assertion failures. It tries to recov
 ## Assumptions, trade-offs and remaining work
 
 - The wiki examples show non-null fields. Nullability and defaults for omitted creation fields are not explicitly documented; types follow the illustrated shapes without inventing defaults.
-- Input schemas provide runtime validation when explicitly called. ProductService itself does not automatically invoke them; integration with future forms or server boundaries is still needed.
+- Input schemas provide runtime validation when explicitly called. ProductService itself does not automatically invoke them; route handlers invoke them, while client-side form integration is still pending.
 - Dates remain API timestamp strings. Currency, price rounding and display timezone are not specified by the brief or supplied wiki and remain presentation decisions.
 - Responses are typed as documented product arrays, but there is no runtime response-schema validation. Search and filter semantics are delegated to the API rather than emulated locally.
 - The client expects JSON for successful responses, consistent with the wiki examples. An empty or malformed successful response raises `Invalid JSON response`. It has no production timeout or automatic retry; the integration timeout applies only to tests.
