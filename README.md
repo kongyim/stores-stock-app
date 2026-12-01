@@ -70,7 +70,7 @@ The current layout uses Google Geist fonts through `next/font/google`; builds ma
 | `/products/new`  | Create a product.                                                                                        |
 | `/products/[id]` | View/edit a product, open image links, deactivate or reactivate it. Inactive products remain accessible. |
 
-Price is displayed without a currency symbol because the brief and wiki do not define a currency. Image URLs are entered one per line; submitting an empty image field clears the images. Blank quantity is omitted, allowing the API's creation default or preserving the existing quantity during an update.
+Price is displayed without a currency symbol because the brief and wiki do not define a currency. Image URLs use individual fields with Add/Remove controls; removing all links clears the images. Blank quantity is omitted, allowing the API's creation default or preserving the existing quantity during an update.
 
 Successful actions refresh the affected pages and navigate to the saved product or inactive stock list. Unconfirmed writes show a message asking the user to check the current record before retrying, because a request may have committed even if its response was lost. Actions never retry mutations automatically.
 

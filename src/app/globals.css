@@ -494,3 +494,29 @@ dd {
     flex: 1;
   }
 }
+
+.image-links-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.image-links-editor .help {
+  margin-bottom: 16px;
+}
+.image-link-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.image-link-field {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .image-link-row {
+    flex-wrap: wrap;
+  }
+  .image-link-field {
+    flex-basis: 100%;
+  }
+}
