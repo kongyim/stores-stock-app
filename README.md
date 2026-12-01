@@ -91,7 +91,7 @@ Successful actions refresh the affected pages and navigate to the saved product 
 
 Mutation responses are product arrays. The service intentionally handles one product at a time, though the API supports batch operations.
 
-The service also supports advanced filters: numeric IDs; partial names; price/quantity lower bounds or `[minimum, maximum]` tuples; date lower bounds or comma-separated date ranges; and `is_active` strings `true`, `false` or `both`. Filters combine with AND matching. Undefined values are omitted, zero is retained and tuple bounds serialize to comma-separated query strings. The UI currently exposes name and status filtering only.
+The service also supports advanced filters: numeric IDs; partial names; price/quantity lower bounds or `[minimum, maximum]` tuples; date lower bounds or comma-separated date ranges; and `is_active` strings `true`, `false` or `both`. Filters combine with AND matching. Undefined values are omitted, zero is retained and tuple bounds serialize to comma-separated query strings. The UI exposes name, status, price, quantity, created-at and updated-at filters. Numeric fields accept a lower bound or comma-separated inclusive range; date filters use native date pickers for From and optional To bounds. A From date is required when To is set. Date-only bounds use midnight UTC, so To does not include the rest of that day. Existing date/ISO datetime URL filters remain supported. Blank fields are omitted.
 
 ## Validation and errors
 

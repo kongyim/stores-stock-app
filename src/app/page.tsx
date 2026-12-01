@@ -5,7 +5,7 @@ import { Alert, Container, Stack } from "@mui/material";
 
 import ProductService, { type Product } from "@/services/ProductService";
 
-import { productFiltersSchema } from "@/schemas/product.schema";
+import { parseStockFilters } from "@/lib/stock-filters";
 
 import ProductPageHeading from "@/components/products/ProductPageHeading";
 import ProductFilters from "@/components/products/ProductFilters";
@@ -13,10 +13,7 @@ import ProductTable from "@/components/products/ProductTable";
 import ProductListSkeleton from "@/components/products/ProductListSkeleton";
 import ProductLoadError from "@/components/products/ProductLoadError";
 
-type Search = Promise<{
-  name?: string | string[];
-  status?: string | string[];
-}>;
+type Search = Promise<Record<string, string | string[] | undefined>>;
 
 type PageProps = {
   searchParams: Search;
@@ -27,14 +24,8 @@ async function StockList({ searchParams }: PageProps) {
 
   const query = await searchParams;
 
-  const name = typeof query.name === "string" ? query.name.trim() : "";
-
-  const status = typeof query.status === "string" ? query.status : "true";
-
-  const filters = productFiltersSchema.safeParse({
-    name: name || undefined,
-    is_active: status,
-  });
+  const { values, result: filters } = parseStockFilters(query);
+  const { name, status } = values;
 
   let products: Product[] = [];
   let failed = false;
@@ -48,25 +39,20 @@ async function StockList({ searchParams }: PageProps) {
     }
   }
 
-  const retryParams = new URLSearchParams({ status });
-
-  if (name) {
-    retryParams.set("name", name);
-  }
+  const retryParams = new URLSearchParams(
+    Object.entries(values).filter(([, value]) => value !== ""),
+  );
 
   return (
     <Stack spacing={3}>
       <ProductPageHeading />
 
-      <ProductFilters
-        key={JSON.stringify([name, status])}
-        name={name}
-        status={["true", "false", "both"].includes(status) ? status : "true"}
-      />
+      <ProductFilters key={JSON.stringify(values)} values={values} />
 
       {!filters.success ? (
         <Alert severity="error">
-          Invalid filters. <Link href="/">Reset the search</Link>.
+          Check the filter values: use non-negative numbers, ordered ranges and
+          valid dates. <Link href="/">Reset the search</Link>.
         </Alert>
       ) : failed ? (
         <ProductLoadError retryHref={`/?${retryParams}`} />

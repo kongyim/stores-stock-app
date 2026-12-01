@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { Box, Button, Stack, TextField } from "@mui/material";
 
-type ProductFiltersProps = {
-  name: string;
-  status: string;
-};
+import ProductDateFilter from "./ProductDateFilter";
 
-export default function ProductFilters({ name, status }: ProductFiltersProps) {
+import type { StockFilterValues } from "@/lib/stock-filters";
+
+export default function ProductFilters({
+  values,
+}: {
+  values: StockFilterValues;
+}) {
+  const { name, status } = values;
   return (
     <Box component="form" action="/" method="get">
       <Stack
@@ -54,6 +58,44 @@ export default function ProductFilters({ name, status }: ProductFiltersProps) {
           Clear
         </Button>
       </Stack>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: "repeat(2, 1fr)",
+          },
+          gap: 2,
+          mt: 2,
+        }}
+      >
+        <TextField
+          name="price"
+          label="Price"
+          defaultValue={values.price}
+          size="small"
+          placeholder="3.50 or 3,10"
+          helperText="Minimum price, or inclusive min,max"
+        />
+        <TextField
+          name="quantity"
+          label="Quantity"
+          defaultValue={values.quantity}
+          size="small"
+          placeholder="0 or 0,20"
+          helperText="Minimum stock, or inclusive min,max"
+        />
+        <ProductDateFilter
+          name="created_at"
+          label="Created at"
+          value={values.created_at}
+        />
+        <ProductDateFilter
+          name="updated_at"
+          label="Updated at"
+          value={values.updated_at}
+        />
+      </Box>
     </Box>
   );
 }
