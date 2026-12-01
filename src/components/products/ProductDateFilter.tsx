@@ -19,9 +19,6 @@ export default function ProductDateFilter({
 
   return (
     <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
-      <Typography component="legend" variant="body2" sx={{ mb: 1 }}>
-        {label}
-      </Typography>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
         <TextField
           label={`${label} from`}

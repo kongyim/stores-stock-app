@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { Box, Button, Stack, TextField } from "@mui/material";
 
 import ProductDateFilter from "./ProductDateFilter";
@@ -49,14 +48,6 @@ export default function ProductFilters({
           <option value="false">Inactive products</option>
           <option value="both">All products</option>
         </TextField>
-
-        <Button type="submit" variant="contained">
-          Apply
-        </Button>
-
-        <Button component={Link} href="/" variant="text">
-          Clear
-        </Button>
       </Stack>
       <Box
         sx={{
@@ -95,6 +86,26 @@ export default function ProductFilters({
           label="Updated at"
           value={values.updated_at}
         />
+      </Box>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: {
+            xs: "1fr",
+            sm: "repeat(2, 1fr)",
+          },
+          gap: 2,
+          mt: 2,
+        }}
+      >
+        <Button type="submit" variant="contained">
+          Apply
+        </Button>
+
+        {/* Reload even when already on / so unsaved fields and date state reset. */}
+        <Button component="a" href="/" variant="text">
+          Clear
+        </Button>
       </Box>
     </Box>
   );
