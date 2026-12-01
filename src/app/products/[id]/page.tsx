@@ -6,6 +6,7 @@ import ProductService from "@/services/ProductService";
 import { productIdSchema } from "@/schemas/product.schema";
 import ProductForm from "@/components/product-form";
 import ProductStatus from "@/components/product-status";
+import RelativeDate from "@/components/RelativeDate";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -96,9 +97,13 @@ async function ProductDetails({ params, searchParams }: Props) {
               <dt>Product ID</dt>
               <dd>{product.id}</dd>
               <dt>Created</dt>
-              <dd>{product.created_at}</dd>
+              <dd>
+                <RelativeDate value={product.created_at} />
+              </dd>
               <dt>Last updated</dt>
-              <dd>{product.updated_at}</dd>
+              <dd>
+                <RelativeDate value={product.updated_at} />
+              </dd>
             </dl>
           </section>
           <section className="panel form-panel">
