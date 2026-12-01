@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
+import CssBaseline from "@mui/material/CssBaseline";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,22 +28,28 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body>
-        <header className="site-header">
-          <div className="header-inner">
-            <Link href="/" className="brand">
-              <span className="brand-mark" aria-hidden="true">
-                S
-              </span>
-              <span>
-                SURELOCK <span className="brand-divider">/</span>{" "}
-                <span className="brand-light">Stores</span>
-              </span>
-            </Link>
-            <span className="header-label">Stock management</span>
-          </div>
-        </header>
-        <main className="main-shell">{children}</main>
-        <footer className="site-footer">Surelock · Stores department</footer>
+        <AppRouterCacheProvider>
+          <CssBaseline />
+
+          <header className="site-header">
+            <div className="header-inner">
+              <Link href="/" className="brand">
+                <span className="brand-mark" aria-hidden="true">
+                  S
+                </span>
+                <span>
+                  SURELOCK <span className="brand-divider">/</span>{" "}
+                  <span className="brand-light">Stores</span>
+                </span>
+              </Link>
+              <span className="header-label">Stock management</span>
+            </div>
+          </header>
+
+          <main className="main-shell">{children}</main>
+
+          <footer className="site-footer">Surelock · Stores department</footer>
+        </AppRouterCacheProvider>
       </body>
     </html>
   );
