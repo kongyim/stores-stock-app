@@ -29,29 +29,29 @@ Optional capabilities already supported at the service layer include reactivatio
 The architecture separates the browser from the server-only API integration. Dashed connections and nodes marked **planned** show work still to be implemented.
 
 ```mermaid
-flowchart TD
-    subgraph Browser["Browser"]
-        UI["Stock management UI — planned<br/>List, search, details, create and edit"]
-    end
-
-    subgraph Server["Next.js server"]
+---
+config:
+  layout: dagre
+---
+flowchart TB
+ subgraph Browser["Browser"]
+        UI["Stock management UI — planned<br>List, search, details, create and edit"]
+  end
+ subgraph Server["Next.js server"]
         Boundary["Server-side actions or route handlers — planned"]
-        Service["ProductService<br/>Product types, filters and operations"]
-        Client["Shared API client<br/>src/lib/api.ts — server-only"]
-        Env["Server environment<br/>API base URL and Login Key"]
-    end
-
-    API["Surelock REST API<br/>/api/products"]
-
-    UI -.->|"User requests"| Boundary
-    Boundary -.->|"Service calls"| Service
-    Service -->|"Typed requests"| Client
-    Env -->|"Configuration"| Client
-    Client -->|"HTTPS · Bearer token · no-store"| API
-    API -->|"JSON responses / HTTP errors"| Client
-    Client -->|"Parsed data / errors"| Service
-    Service -.->|"Results"| Boundary
-    Boundary -.->|"UI data / user-facing errors"| UI
+        Service["ProductService<br>Product types, filters and operations"]
+        Client["Shared API client<br>src/lib/api.ts — server-only"]
+        Env["Server environment<br>API base URL and Login Key"]
+  end
+    UI -. User requests .-> Boundary
+    Boundary -. "UI data / user-facing errors" .-> UI
+    Boundary -. Service calls .-> Service
+    Service -- Typed requests --> Client
+    Env -- Configuration --> Client
+    Client -- "HTTPS · Bearer token · no-store" --> API["Surelock REST API<br>/api/products"]
+    API -- JSON responses / HTTP errors --> Client
+    Client -- Parsed data / errors --> Service
+    Service -. Results .-> Boundary
 ```
 
 `src/lib/api.ts` is server-only. It constructs URLs, adds the configured Bearer token, defaults Content-Type to `application/json`, preserves custom headers and forces `cache: "no-store"`. Callers cannot override the configured Authorization header or cache policy. It throws for unsuccessful HTTP responses, propagates network failures, and wraps JSON parsing failures as `Invalid JSON response` with the original error as `cause`.
