@@ -1,3 +1,6 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import NextLink from "@/components/NextLink";
 import {
   Box,
@@ -10,6 +13,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   Typography,
 } from "@mui/material";
 
@@ -24,6 +28,21 @@ type ProductTableProps = {
   status: string;
 };
 
+type SortField = "name" | "price" | "quantity" | "is_active";
+
+type SortDirection = "asc" | "desc";
+
+const sortableColumns: {
+  field: SortField;
+  label: string;
+  align: "left" | "right";
+}[] = [
+  { field: "name", label: "Product", align: "left" },
+  { field: "price", label: "Unit price", align: "right" },
+  { field: "quantity", label: "In stock", align: "right" },
+  { field: "is_active", label: "Status", align: "left" },
+];
+
 const priceFormatter = new Intl.NumberFormat("en-GB", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 6,
@@ -34,12 +53,50 @@ export default function ProductTable({
   name,
   status,
 }: ProductTableProps) {
+  const [sortField, setSortField] = useState<SortField>("name");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+
   const title =
     status === "false"
       ? "Inactive stock"
       : status === "both"
         ? "All stock"
         : "Active stock";
+
+  function handleSort(field: SortField) {
+    if (sortField === field) {
+      setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
+    } else {
+      setSortField(field);
+      setSortDirection("asc");
+    }
+  }
+
+  const sortedProducts = useMemo(() => {
+    return [...products].sort((a, b) => {
+      let comparison: number;
+
+      switch (sortField) {
+        case "name":
+          comparison = a.name.localeCompare(b.name, "en-GB");
+          break;
+
+        case "price":
+          comparison = a.price - b.price;
+          break;
+
+        case "quantity":
+          comparison = a.quantity - b.quantity;
+          break;
+
+        case "is_active":
+          comparison = Number(a.is_active) - Number(b.is_active);
+          break;
+      }
+
+      return sortDirection === "asc" ? comparison : -comparison;
+    });
+  }, [products, sortField, sortDirection]);
 
   return (
     <Paper variant="outlined">
@@ -67,16 +124,28 @@ export default function ProductTable({
           <Table aria-label="Stock products">
             <TableHead>
               <TableRow>
-                <TableCell>Product</TableCell>
-                <TableCell align="right">Unit price</TableCell>
-                <TableCell align="right">In stock</TableCell>
-                <TableCell>Status</TableCell>
+                {sortableColumns.map(({ field, label, align }) => (
+                  <TableCell
+                    key={field}
+                    align={align}
+                    sortDirection={sortField === field ? sortDirection : false}
+                  >
+                    <TableSortLabel
+                      active={sortField === field}
+                      direction={sortField === field ? sortDirection : "asc"}
+                      onClick={() => handleSort(field)}
+                    >
+                      {label}
+                    </TableSortLabel>
+                  </TableCell>
+                ))}
+
                 <TableCell align="right">Actions</TableCell>
               </TableRow>
             </TableHead>
 
             <TableBody>
-              {products.map((product) => (
+              {sortedProducts.map((product) => (
                 <TableRow key={product.id} hover>
                   <TableCell component="th" scope="row">
                     <Stack
@@ -88,6 +157,7 @@ export default function ProductTable({
                         name={product.name}
                         imageUrls={product.image_urls}
                       />
+
                       <Box>
                         <Button
                           component={NextLink}
