@@ -1,15 +1,7 @@
-@import "tailwindcss";
-
 :root {
   --background: #f5f7f8;
   --foreground: #192c37;
   --accent: #126c5b;
-}
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 * {
   box-sizing: border-box;
