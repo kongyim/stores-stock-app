@@ -1,13 +1,18 @@
 "use client";
 
+import { Button } from "@mui/material";
+import EmptyState from "@/components/ui/EmptyState";
+
 export default function ErrorPage({ retry }: { retry: () => void }) {
   return (
-    <div className="empty-state" role="alert">
-      <h1>Something went wrong</h1>
-      <p>We couldn’t complete that request. Please refresh and try again.</p>
-      <button className="button primary" onClick={retry}>
+    <EmptyState
+      title="Something went wrong"
+      description="We couldn’t complete that request. Please refresh and try again."
+      role="alert"
+    >
+      <Button variant="contained" onClick={retry}>
         Try again
-      </button>
-    </div>
+      </Button>
+    </EmptyState>
   );
 }

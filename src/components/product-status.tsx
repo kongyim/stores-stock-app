@@ -1,5 +1,7 @@
 "use client";
 
+import { Alert, Button } from "@mui/material";
+
 import { useActionState, useState } from "react";
 import {
   changeProductStatus,
@@ -19,11 +21,15 @@ export default function ProductStatus({
     {} as ProductActionState,
   );
   return (
-    <div className="status-action">
+    <div className="mt-5 [&_p]:text-[0.875rem]">
       {active && !confirming ? (
-        <button className="button danger" onClick={() => setConfirming(true)}>
+        <Button
+          variant="outlined"
+          color="error"
+          onClick={() => setConfirming(true)}
+        >
           Deactivate product
-        </button>
+        </Button>
       ) : (
         <form action={action}>
           {active && (
@@ -35,19 +41,21 @@ export default function ProductStatus({
               <input type="hidden" name="confirm" value="yes" />
             </>
           )}
-          <div className="inline-actions">
+          <div className="mt-[14px] flex flex-wrap gap-[10px]">
             {active && (
-              <button
+              <Button
                 type="button"
-                className="button secondary"
+                variant="outlined"
                 disabled={pending}
                 onClick={() => setConfirming(false)}
               >
                 Cancel
-              </button>
+              </Button>
             )}
-            <button
-              className={`button ${active ? "danger" : "primary"}`}
+            <Button
+              type="submit"
+              variant={active ? "outlined" : "contained"}
+              color={active ? "error" : "primary"}
               disabled={pending}
             >
               {pending
@@ -55,14 +63,14 @@ export default function ProductStatus({
                 : active
                   ? "Confirm deactivation"
                   : "Reactivate product"}
-            </button>
+            </Button>
           </div>
         </form>
       )}
       {state.message && (
-        <p className="notice error" role="alert">
+        <Alert severity="error" role="alert" sx={{ mb: 3 }}>
           {state.message}
-        </p>
+        </Alert>
       )}
     </div>
   );

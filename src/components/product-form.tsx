@@ -1,6 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { Alert, Button, TextField } from "@mui/material";
+import NextLink from "@/components/NextLink";
+
 import { useActionState, useRef, useState } from "react";
 import { saveProduct, type ProductActionState } from "@/app/products/actions";
 import type { Product } from "@/services/ProductService";
@@ -24,91 +26,101 @@ export default function ProductForm({ product }: { product?: Product }) {
   const nextImageId = useRef(imageLinks.length);
   function error(field: string) {
     return state.errors?.[field]?.length ? (
-      <span className="field-error" id={`${field}-error`}>
+      <span
+        className="mt-[6px] block text-[0.875rem] text-[#a52e35]"
+        id={`${field}-error`}
+      >
         {state.errors[field]?.join(" ")}
       </span>
     ) : null;
   }
   return (
-    <form action={action} className="product-form">
+    <form action={action} className="mt-5">
       {state.message && (
-        <p className="notice error" role="alert">
+        <Alert severity="error" role="alert" sx={{ mb: 3 }}>
           {state.message}
-        </p>
+        </Alert>
       )}
-      <fieldset disabled={pending}>
-        <label htmlFor="name">
-          Product name <span className="required">Required</span>
-        </label>
-        <input
+      <fieldset className="border-0 p-0" disabled={pending}>
+        <TextField
+          fullWidth
+          size="small"
+          disabled={pending}
+          label="Product name"
           id="name"
           name="name"
           required
           value={values.name}
           onChange={(e) => setValues({ ...values, name: e.target.value })}
-          aria-invalid={Boolean(state.errors?.name)}
-          aria-describedby="name-error"
+          error={Boolean(state.errors?.name)}
+          helperText={state.errors?.name?.join(" ")}
           placeholder="e.g. M6 stainless steel screws"
         />
-        {error("name")}
-        <div className="form-grid">
+
+        <div className="my-[22px] grid grid-cols-2 gap-5 [@media(max-width:700px)]:grid-cols-1 [@media(max-width:700px)]:gap-[18px]">
           <div>
-            <label htmlFor="price">
-              Unit price <span className="required">Required</span>
-            </label>
-            <input
+            <TextField
+              fullWidth
+              size="small"
+              disabled={pending}
+              label="Unit price"
               id="price"
               name="price"
               type="number"
-              min="0"
-              step="any"
+              slotProps={{ htmlInput: { min: 0, step: "any" } }}
               required
               value={values.price}
               onChange={(e) => setValues({ ...values, price: e.target.value })}
-              aria-invalid={Boolean(state.errors?.price)}
-              aria-describedby="price-error"
+              error={Boolean(state.errors?.price)}
+              helperText={state.errors?.price?.join(" ")}
               placeholder="0.00"
             />
-            {error("price")}
           </div>
           <div>
-            <label htmlFor="quantity">Stock quantity</label>
-            <input
+            <TextField
+              fullWidth
+              size="small"
+              disabled={pending}
+              label="Stock quantity"
               id="quantity"
               name="quantity"
               type="number"
-              min="0"
-              step="1"
+              slotProps={{ htmlInput: { min: 0, step: 1 } }}
               value={values.quantity}
               onChange={(e) =>
                 setValues({ ...values, quantity: e.target.value })
               }
-              aria-invalid={Boolean(state.errors?.quantity)}
-              aria-describedby="quantity-error"
+              error={Boolean(state.errors?.quantity)}
+              helperText={state.errors?.quantity?.join(" ")}
             />
-            {error("quantity")}
           </div>
         </div>
         <div
-          className="image-links-editor"
           role="group"
           aria-labelledby="image-links-label"
           aria-describedby="image-help"
         >
-          <p id="image-links-label" className="image-links-label">
-            Image links <span className="muted">Optional</span>
+          <p id="image-links-label" className="text-[0.875rem] font-semibold">
+            Image links <span className="text-[#536773]">Optional</span>
           </p>
-          <p id="image-help" className="help">
+          <p
+            id="image-help"
+            className="mb-4 mt-2 text-[0.8125rem] text-[#607680]"
+          >
             Add HTTP or HTTPS image links. Remove all links to clear the product
             images.
           </p>
           {imageLinks.map((image, index) => (
-            <div className="image-link-row" key={image.id}>
-              <div className="image-link-field">
-                <label htmlFor={`image-link-${image.id}`}>
-                  Image {index + 1}
-                </label>
-                <input
+            <div
+              className="mb-4 flex items-end gap-3 [@media(max-width:480px)]:flex-wrap"
+              key={image.id}
+            >
+              <div className="min-w-0 flex-1 [@media(max-width:480px)]:basis-full">
+                <TextField
+                  fullWidth
+                  size="small"
+                  disabled={pending}
+                  label={`Image ${index + 1}`}
                   id={`image-link-${image.id}`}
                   type="url"
                   value={image.url}
@@ -121,16 +133,21 @@ export default function ProductForm({ product }: { product?: Product }) {
                       ),
                     )
                   }
-                  aria-invalid={Boolean(state.errors?.image_urls)}
-                  aria-describedby={
-                    state.errors?.image_urls ? "image_urls-error" : "image-help"
-                  }
+                  error={Boolean(state.errors?.image_urls)}
+                  slotProps={{
+                    htmlInput: {
+                      "aria-describedby": state.errors?.image_urls
+                        ? "image_urls-error"
+                        : "image-help",
+                    },
+                  }}
                   placeholder="https://example.com/product.jpg"
                 />
               </div>
-              <button
+              <Button
                 type="button"
-                className="button secondary"
+                disabled={pending}
+                variant="outlined"
                 aria-label={`Remove image ${index + 1}`}
                 onClick={() =>
                   setImageLinks((links) =>
@@ -139,7 +156,7 @@ export default function ProductForm({ product }: { product?: Product }) {
                 }
               >
                 Remove
-              </button>
+              </Button>
             </div>
           ))}
           <input
@@ -147,26 +164,27 @@ export default function ProductForm({ product }: { product?: Product }) {
             name="image_urls"
             value={imageLinks.map((image) => image.url).join("\n")}
           />
-          <button
+          <Button
             type="button"
-            className="button secondary"
+            disabled={pending}
+            variant="outlined"
             onClick={() => {
               const id = nextImageId.current++;
               setImageLinks((links) => [...links, { id, url: "" }]);
             }}
           >
             + Add image link
-          </button>
+          </Button>
         </div>
         {error("image_urls")}
       </fieldset>
-      <div className="form-actions">
-        <Link className="button secondary" href="/">
+      <div className="mt-7 flex justify-end gap-3 border-t border-[#e5ecee] pt-6 [@media(max-width:700px)]:[&>*]:flex-1">
+        <Button component={NextLink} variant="outlined" href="/">
           Cancel
-        </Link>
-        <button className="button primary" disabled={pending}>
+        </Button>
+        <Button type="submit" variant="contained" disabled={pending}>
           {pending ? "Saving…" : product ? "Save changes" : "Create product"}
-        </button>
+        </Button>
       </div>
     </form>
   );

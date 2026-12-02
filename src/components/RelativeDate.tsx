@@ -6,16 +6,14 @@ type RelativeDateProps = {
 
 export default function RelativeDate({ value }: RelativeDateProps) {
   if (!value) {
-    return <span className="muted">Not available</span>;
+    return <span className="text-[#536773]">Not available</span>;
   }
 
   return (
-    <div className="relative-date">
+    <div>
       <time dateTime={value}>{formatDate(value)}</time>
 
-      <span className="muted relative-date-caption pl-1">
-        ({formatRelativeTime(value)})
-      </span>
+      <span className="pl-1 text-[#536773]">({formatRelativeTime(value)})</span>
     </div>
   );
 }

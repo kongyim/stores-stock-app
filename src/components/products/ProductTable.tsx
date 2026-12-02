@@ -121,7 +121,7 @@ export default function ProductTable({
         <ProductEmptyState name={name} status={status} />
       ) : (
         <TableContainer>
-          <Table aria-label="Stock products">
+          <Table aria-label="Stock products" sx={{ minWidth: 610 }}>
             <TableHead>
               <TableRow>
                 {sortableColumns.map(({ field, label, align }) => (

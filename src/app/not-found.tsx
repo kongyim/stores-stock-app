@@ -1,14 +1,17 @@
-import Link from "next/link";
+import { Button } from "@mui/material";
+import NextLink from "@/components/NextLink";
+import EmptyState from "@/components/ui/EmptyState";
 
 export default function NotFound() {
   return (
-    <div className="empty-state">
-      <p className="eyebrow">NOT FOUND</p>
-      <h1>Product not found</h1>
-      <p>The product may no longer exist, or the link is incorrect.</p>
-      <Link className="button primary" href="/">
+    <EmptyState
+      title="Product not found"
+      description="The product may no longer exist, or the link is incorrect."
+      eyebrow="NOT FOUND"
+    >
+      <Button component={NextLink} variant="contained" href="/">
         Back to stock
-      </Link>
-    </div>
+      </Button>
+    </EmptyState>
   );
 }

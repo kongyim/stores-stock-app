@@ -1,24 +1,25 @@
+import PageHeading from "@/components/ui/PageHeading";
+import Panel from "@/components/ui/Panel";
 import Link from "next/link";
 import ProductForm from "@/components/product-form";
 
 export default function NewProductPage() {
   return (
-    <div className="narrow-page">
-      <Link className="text-link" href="/">
+    <div className="mx-auto max-w-[740px]">
+      <Link
+        className="text-[0.9375rem] font-semibold text-accent underline-offset-4 hover:underline"
+        href="/"
+      >
         Back to stock
       </Link>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">NEW STOCK</p>
-          <h1>Create product</h1>
-          <p className="muted">
-            Add the essentials now. You can update them later.
-          </p>
-        </div>
-      </div>
-      <section className="panel form-panel">
+      <PageHeading
+        title="Create product"
+        eyebrow="NEW STOCK"
+        description="Add the essentials now. You can update them later."
+      />
+      <Panel>
         <ProductForm />
-      </section>
+      </Panel>
     </div>
   );
 }

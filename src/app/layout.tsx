@@ -28,28 +28,40 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body>
+      <body className="flex min-h-screen flex-col">
         <AppRouterCacheProvider>
           <CssBaseline />
 
-          <header className="site-header">
-            <div className="header-inner">
-              <Link href="/" className="brand">
-                <span className="brand-mark" aria-hidden="true">
+          <header className="border-b border-[#dde5e8] bg-white">
+            <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-5 px-8 py-[22px] [@media(max-width:700px)]:px-5 [@media(max-width:700px)]:py-4">
+              <Link
+                href="/"
+                className="flex items-center gap-3 font-[750] tracking-[0.035em] no-underline"
+              >
+                <span
+                  className="grid size-[38px] place-items-center rounded-[9px] bg-accent text-[1.35rem] text-white"
+                  aria-hidden="true"
+                >
                   S
                 </span>
                 <span>
-                  SURELOCK <span className="brand-divider">/</span>{" "}
-                  <span className="brand-light">Stores</span>
+                  SURELOCK <span className="px-[7px] text-[#bac8cc]">/</span>{" "}
+                  <span className="font-[450] tracking-normal">Stores</span>
                 </span>
               </Link>
-              <span className="header-label">Stock management</span>
+              <span className="text-[0.875rem] text-[#546974] [@media(max-width:700px)]:hidden">
+                Stock management
+              </span>
             </div>
           </header>
 
-          <main className="main-shell">{children}</main>
+          <main className="m-auto w-full max-w-[1200px] flex-1 px-8 pt-12 pb-16 [@media(max-width:700px)]:px-[18px] [@media(max-width:700px)]:pt-7 [@media(max-width:700px)]:pb-10">
+            {children}
+          </main>
 
-          <footer className="site-footer">Surelock · Stores department</footer>
+          <footer className="border-t border-[#dde5e8] px-8 py-5 text-center text-[0.875rem] text-[#546974]">
+            Surelock · Stores department
+          </footer>
         </AppRouterCacheProvider>
       </body>
     </html>

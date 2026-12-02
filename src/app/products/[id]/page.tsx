@@ -1,3 +1,9 @@
+import { Alert, Button } from "@mui/material";
+import NextLink from "@/components/NextLink";
+import PageHeading from "@/components/ui/PageHeading";
+import EmptyState from "@/components/ui/EmptyState";
+import Panel from "@/components/ui/Panel";
+import ProductStatusBadge from "@/components/products/ProductStatus";
 import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
@@ -26,59 +32,67 @@ async function ProductDetails({ params, searchParams }: Props) {
     product = await ProductService.getById(parsed.data);
   } catch {
     return (
-      <div className="empty-state" role="alert">
-        <h1>Product unavailable</h1>
-        <p>We couldn’t load this product. Please try again shortly.</p>
-        <Link className="button secondary" href={`/products/${parsed.data}`}>
+      <EmptyState
+        title="Product unavailable"
+        description="We couldn’t load this product. Please try again shortly."
+        role="alert"
+      >
+        <Button
+          component={NextLink}
+          variant="outlined"
+          href={`/products/${parsed.data}`}
+        >
           Try again
-        </Link>{" "}
-        <Link href="/" className="text-link">
+        </Button>{" "}
+        <Link
+          href="/"
+          className="text-[0.9375rem] font-semibold text-accent underline-offset-4 hover:underline"
+        >
           Back to stock
         </Link>
-      </div>
+      </EmptyState>
     );
   }
   if (!product) notFound();
   const { saved } = await searchParams;
   return (
     <>
-      <Link className="text-link" href="/">
+      <Link
+        className="text-[0.9375rem] font-semibold text-accent underline-offset-4 hover:underline"
+        href="/"
+      >
         Back to stock
       </Link>
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">PRODUCT #{product.id}</p>
-          <h1>{product.name}</h1>
-        </div>
-        <span className={`badge ${product.is_active ? "active" : "inactive"}`}>
-          {product.is_active ? "Active" : "Inactive"}
-        </span>
-      </div>
+      <PageHeading
+        title={product.name}
+        eyebrow={`PRODUCT #${product.id}`}
+        action={<ProductStatusBadge isActive={product.is_active} />}
+      />
       {saved === "1" && (
-        <p className="notice success" role="status">
+        <Alert severity="success" role="status" sx={{ mb: 3 }}>
           Product saved successfully.
-        </p>
+        </Alert>
       )}
-      <div className="detail-grid">
-        <section className="panel form-panel">
-          <h2>Product details</h2>
-          <p className="muted">Edit details and stock levels below.</p>
+      <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] items-start gap-6 [@media(max-width:700px)]:grid-cols-1">
+        <Panel>
+          <h2 className="mb-2 text-[1.125rem] font-[650]">Product details</h2>
+          <p className="text-[#536773]">Edit details and stock levels below.</p>
           <ProductForm
             product={product}
             key={`${product.id}-${product.updated_at}`}
           />
-        </section>
-        <aside className="detail-aside">
-          <section className="panel form-panel">
-            <h2>Product images</h2>
+        </Panel>
+        <aside className="grid gap-5">
+          <Panel>
+            <h2 className="mb-2 text-[1.125rem] font-[650]">Product images</h2>
             {product.image_urls.length ? (
-              <ul className="image-links">
+              <ul className="mt-4 mb-0 list-none p-0 [&>li+li]:mt-[14px] [&_a]:font-semibold [&_a]:text-accent [&_span]:block [&_span]:text-[0.8125rem] [&_span]:font-normal [&_span]:[overflow-wrap:anywhere] [&_span]:underline">
                 {product.image_urls.map((url, index) => (
                   <li key={`${index}-${url}`}>
                     {/^https?:\/\//i.test(url) ? (
                       <a href={url} target="_blank" rel="noopener noreferrer">
                         <Image
-                          className="product-image-preview"
+                          className="mb-2 block h-[200px] w-full rounded-lg bg-background object-contain"
                           src={url}
                           alt={`${product.name} — image ${index + 1}`}
                           width={480}
@@ -95,33 +109,41 @@ async function ProductDetails({ params, searchParams }: Props) {
                 ))}
               </ul>
             ) : (
-              <p className="muted">
+              <p className="text-[#536773]">
                 No images added. Add image links in the product form.
               </p>
             )}
-          </section>
-          <section className="panel form-panel">
-            <h2>Record details</h2>
+          </Panel>
+          <Panel>
+            <h2 className="mb-2 text-[1.125rem] font-[650]">Record details</h2>
             <dl>
-              <dt>Product ID</dt>
-              <dd>{product.id}</dd>
-              <dt>Created</dt>
-              <dd>
+              <dt className="mt-[14px] text-[0.8125rem] text-[#607680]">
+                Product ID
+              </dt>
+              <dd className="text-[0.875rem] [overflow-wrap:anywhere]">
+                {product.id}
+              </dd>
+              <dt className="mt-[14px] text-[0.8125rem] text-[#607680]">
+                Created
+              </dt>
+              <dd className="text-[0.875rem] [overflow-wrap:anywhere]">
                 <RelativeDate value={product.created_at} />
               </dd>
-              <dt>Last updated</dt>
-              <dd>
+              <dt className="mt-[14px] text-[0.8125rem] text-[#607680]">
+                Last updated
+              </dt>
+              <dd className="text-[0.875rem] [overflow-wrap:anywhere]">
                 <RelativeDate value={product.updated_at} />
               </dd>
             </dl>
-          </section>
-          <section className="panel form-panel">
-            <h2>
+          </Panel>
+          <Panel>
+            <h2 className="mb-2 text-[1.125rem] font-[650]">
               {product.is_active
                 ? "Deactivate product"
                 : "Return to active stock"}
             </h2>
-            <p className="muted">
+            <p className="text-[#536773]">
               {product.is_active
                 ? "Keep the record, but remove it from active stock."
                 : "Make this product available in active stock again."}
@@ -131,7 +153,7 @@ async function ProductDetails({ params, searchParams }: Props) {
               active={product.is_active}
               key={`${product.id}-${product.is_active}`}
             />
-          </section>
+          </Panel>
         </aside>
       </div>
     </>
@@ -141,11 +163,7 @@ async function ProductDetails({ params, searchParams }: Props) {
 export default function ProductPage(props: Props) {
   return (
     <Suspense
-      fallback={
-        <p className="empty-state" role="status">
-          Loading product…
-        </p>
-      }
+      fallback={<EmptyState description="Loading product…" role="status" />}
     >
       <ProductDetails {...props} />
     </Suspense>
