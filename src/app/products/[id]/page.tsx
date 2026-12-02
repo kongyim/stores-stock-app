@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
@@ -76,6 +77,14 @@ async function ProductDetails({ params, searchParams }: Props) {
                   <li key={`${index}-${url}`}>
                     {/^https?:\/\//i.test(url) ? (
                       <a href={url} target="_blank" rel="noopener noreferrer">
+                        <Image
+                          className="product-image-preview"
+                          src={url}
+                          alt={`${product.name} — image ${index + 1}`}
+                          width={480}
+                          height={320}
+                          unoptimized
+                        />
                         Image {index + 1}
                         <span>{url}</span>
                       </a>
